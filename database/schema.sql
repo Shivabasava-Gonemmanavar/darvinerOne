@@ -1,0 +1,55 @@
+CREATE TABLE IF NOT EXISTS employees (
+ id VARCHAR(32) PRIMARY KEY, name VARCHAR(120) NOT NULL, department VARCHAR(100) NOT NULL,
+ manager_id VARCHAR(32) NULL,
+ role ENUM('Employee','Manager','Admin') NOT NULL DEFAULT 'Employee', email VARCHAR(254) NOT NULL UNIQUE,
+ password_hash VARCHAR(255) NOT NULL, status ENUM('Active','Inactive') NOT NULL DEFAULT 'Active',
+ balance DECIMAL(6,1) NOT NULL DEFAULT 18, phone VARCHAR(32) NOT NULL DEFAULT '',
+ bloodGroup VARCHAR(8) NOT NULL DEFAULT '', address VARCHAR(500) NOT NULL DEFAULT '',
+ FOREIGN KEY (manager_id) REFERENCES employees(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS sessions (
+ token_hash CHAR(64) PRIMARY KEY, employee_id VARCHAR(32) NOT NULL, expires_at DATETIME NOT NULL,
+ FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE, INDEX(expires_at)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS holidays (
+ id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, date DATE NOT NULL UNIQUE, name VARCHAR(120) NOT NULL
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS attendance (
+ id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, employee_id VARCHAR(32) NOT NULL, date DATE NOT NULL,
+ status ENUM('Present','Late','Absent') NOT NULL DEFAULT 'Present', checkIn VARCHAR(8) NOT NULL, checkOut VARCHAR(8) NOT NULL DEFAULT '--',
+ UNIQUE(employee_id,date), FOREIGN KEY(employee_id) REFERENCES employees(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS leaves (
+ id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, employee_id VARCHAR(32) NOT NULL,
+ type ENUM('Paid Leave','Sick Leave','Casual Leave') NOT NULL, `from` DATE NOT NULL, `to` DATE NOT NULL,
+ days INT NOT NULL, paidDays INT NOT NULL, lopDays INT NOT NULL DEFAULT 0,
+ status ENUM('Pending','Approved','Rejected') NOT NULL DEFAULT 'Pending', reason VARCHAR(2000) NOT NULL,
+ documentName VARCHAR(255) NOT NULL DEFAULT '', documentData MEDIUMTEXT,
+ document_upload_id CHAR(36) NULL,
+ FOREIGN KEY(employee_id) REFERENCES employees(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS payslips (
+ id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, employee_id VARCHAR(32) NOT NULL, month CHAR(7) NOT NULL,
+ fileName VARCHAR(255) NOT NULL, data MEDIUMTEXT NOT NULL, document_upload_id CHAR(36) NULL, UNIQUE(employee_id,month),
+ FOREIGN KEY(employee_id) REFERENCES employees(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS tickets (
+ id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, employee_id VARCHAR(32) NOT NULL,
+ subject VARCHAR(200) NOT NULL, description VARCHAR(2000) NOT NULL,
+ priority ENUM('Low','Medium','High','Normal') NOT NULL DEFAULT 'Normal',
+ status ENUM('Open','Resolved') NOT NULL DEFAULT 'Open', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(employee_id) REFERENCES employees(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS pdf_uploads (
+ upload_id CHAR(36) PRIMARY KEY, employee_id VARCHAR(32) NOT NULL,
+ purpose ENUM('leave','payslip') NOT NULL, file_name VARCHAR(255) NOT NULL,
+ total_chunks TINYINT UNSIGNED NOT NULL, completed BOOLEAN NOT NULL DEFAULT FALSE, linked BOOLEAN NOT NULL DEFAULT FALSE,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(employee_id) REFERENCES employees(id) ON DELETE CASCADE,
+ INDEX(created_at)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS pdf_upload_chunks (
+ upload_id CHAR(36) NOT NULL, chunk_index TINYINT UNSIGNED NOT NULL,
+ chunk_data MEDIUMTEXT NOT NULL, PRIMARY KEY(upload_id,chunk_index),
+ FOREIGN KEY(upload_id) REFERENCES pdf_uploads(upload_id) ON DELETE CASCADE
+) ENGINE=InnoDB;

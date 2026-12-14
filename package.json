@@ -1,24 +1,48 @@
 {
-  "name": "workflow-hr-lms",
+  "name": "darviner-one",
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
-    "check": "node --check src/app.js && node --check src/config/defaultData.js && node --check src/state/store.js && node --check src/utils/helpers.js && node --check src/services/apiClient.js && node --check src/services/authService.js && node --check src/services/attendanceService.js && node --check src/services/employeeService.js && node --check src/services/leaveService.js && node --check src/services/reportService.js && node --check src/views/layoutView.js && node --check src/views/dashboardView.js && node --check src/views/attendanceView.js && node --check src/views/leaveView.js && node --check src/views/employeeView.js && node --check src/views/reportsView.js && node --check src/views/ticketsView.js && node --check src/controllers/pageController.js && node --check src/controllers/layoutController.js && node --check src/controllers/employeeController.js && node --check src/controllers/leaveController.js && node --check src/controllers/authController.js && node --check src/controllers/dashboardController.js && node --check server/src/db.js && node --check server/src/index.js && node --check server/src/migrate.js && node --check server/src/seed-admin.js && node --check server/src/mysqlSessionStore.js",
-    "build": "node scripts/build-public.js",
-    "start": "node server/src/index.js",
-    "db:migrate": "node server/src/migrate.js",
-    "db:seed-admin": "node server/src/seed-admin.js"
+    "dev": "concurrently -k \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:client": "vite --host 127.0.0.1",
+    "dev:server": "node --watch --env-file=.env server/index.js",
+    "build": "vite build",
+    "start": "node --env-file=.env server/index.js",
+    "db:setup": "node --env-file=.env server/setup.js",
+    "db:migrate": "node --env-file=.env server/migrate.js",
+    "db:demo:migrate": "node --env-file=.env.demo server/migrate.js",
+    "db:demo:provision": "node scripts/provision-demo.js",
+    "db:demo:setup": "node --env-file=.env.demo server/setup.js",
+    "test:demo": "node --env-file=.env.demo scripts/verify-demo.js",
+    "test:browser:demo": "node --env-file=.env.demo scripts/verify-browser-demo.js",
+    "dev:demo": "node --env-file=.env.demo scripts/dev-demo.js",
+    "vercel:env": "node scripts/export-vercel-env.js",
+    "test": "node --test server/tests/*.test.js",
+    "check": "npm run test && npm run build",
+    "format": "prettier --write src server vite.config.js package.json index.html"
   },
   "dependencies": {
-    "bcryptjs": "^2.4.3",
-    "dotenv": "^16.4.7",
-    "express": "^4.21.2",
-    "express-rate-limit": "^7.5.0",
-    "express-session": "^1.18.1",
-    "helmet": "^8.0.0",
-    "multer": "^2.0.2",
-    "mysql2": "^3.24.6",
-    "zod": "^4.6.7"
+    "@vercel/functions": "^3.11.2",
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.2.1",
+    "helmet": "^8.1.0",
+    "mysql2": "^3.15.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.0",
+    "@vitejs/plugin-react": "^5.1.0",
+    "concurrently": "^9.2.1",
+    "prettier": "^3.10.1",
+    "vite": "^7.2.2"
   }
 }

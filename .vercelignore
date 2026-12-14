@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+node_modules
+.npm-cache
+demo-database.json
+server/tests
+scripts
+README.md
+DEPLOYMENT.md
