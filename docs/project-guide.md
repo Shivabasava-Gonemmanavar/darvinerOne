@@ -55,9 +55,9 @@ There is no separate frontend API hostname in production. The React app calls re
 |---|---|
 | `index.html` | Browser document and React root element. |
 | `src/main.jsx` | React entry point; mounts `App` and imports global and app styles. |
-| `src/react/App.jsx` | Login, application shell, navigation, all screens, tables, forms, dialogs, data refresh, and download actions. |
-| `src/react/styles.css` | Additional responsive and interaction styles for the React app. |
-| `styles.css` | Main design system and layout styles: colors, sidebar, cards, tables, controls, dialogs, and breakpoints. |
+| `src/app/App.jsx` | Login, application shell, navigation, all screens, tables, forms, dialogs, data refresh, and download actions. |
+| `src/app/styles.css` | Additional responsive and interaction styles for the React app. |
+| `src/styles.css` | Main design system and layout styles: colors, sidebar, cards, tables, controls, dialogs, and breakpoints. |
 | `src/api/client.js` | Shared fetch wrapper, API service methods, PDF validation/chunk upload, PDF and CSV download helpers. |
 | `server/app.js` | Express application, middleware, authentication/session lifecycle, API routes, authorization, database queries, and error handling. |
 | `server/domain.js` | Zod request schemas, HTTP error helper, data visibility scopes, manager rules, leave date and balance calculations, India-local clock. |
@@ -82,10 +82,10 @@ There is no separate frontend API hostname in production. The React app calls re
 | `scripts/verify-browser-demo.js` | Browser checks for desktop login, mobile navigation, and cross-session data updates. |
 | `server/tests/*.test.js` | Unit-level domain, API security, origin, database-error, and migration tests. |
 | `README.md` | Short project overview and local development/API reference. |
-| `DEPLOYMENT.md` | Hosting, cloud demo, operation, and deployment instructions. |
-| `PROJECT_GUIDE.md` | This detailed end-to-end reference. |
+| `docs/deployment.md` | Hosting, cloud demo, operation, and deployment instructions. |
+| `docs/project-guide.md` | This detailed end-to-end reference. |
 
-Older `src/controllers`, `src/services`, `src/views`, and `src/state` files were part of the previous frontend structure and are deleted in the current React conversion. The active frontend is `src/react/App.jsx` with `src/api/client.js`.
+Older `src/controllers`, `src/services`, `src/views`, and `src/state` files were part of the previous frontend structure and are deleted in the current React conversion. The active frontend is `src/app/App.jsx` with `src/api/client.js`. Historical guides are kept under `docs/archive/` and describe the earlier vanilla JavaScript backend; they are reference material only.
 
 ## 4. UI screens and design
 
@@ -110,7 +110,7 @@ Navigation is controlled by React state in `App.jsx`; the project does not use a
 
 ### Visual system and interaction
 
-- Main colors are defined as CSS variables in `styles.css`: indigo primary (`#4f46e5`), dark navy sidebar (`#111827`), pale gray page background (`#f6f7fb`), white cards, dark text, and muted secondary text.
+- Main colors are defined as CSS variables in `src/styles.css`: indigo primary (`#4f46e5`), dark navy sidebar (`#111827`), pale gray page background (`#f6f7fb`), white cards, dark text, and muted secondary text.
 - Desktop layout uses a fixed left sidebar and a sticky white header. Content is grouped into rounded cards, data tables, status badges, and compact action buttons.
 - At widths below 760 px the sidebar becomes an off-canvas menu, content loses the sidebar offset, stats/forms become single-column, and table containers can scroll horizontally. Below 900 px dashboard grids reduce columns.
 - Forms use shared `Field`, `Button`, `Card`, `Table`, `Badge`, and `Modal` components. Modal focus uses `preventScroll`; Escape and backdrop click close it. Validation/save errors and success notices are rendered by the app.
@@ -375,7 +375,7 @@ For a guided tour, read the active code in this order:
 
 1. `package.json` — scripts, runtime engine, and dependencies.
 2. `index.html` → `src/main.jsx` — browser entry.
-3. `src/react/App.jsx` — login, boot/session lookup, refresh, navigation, screens, and forms.
+3. `src/app/App.jsx` — login, boot/session lookup, refresh, navigation, screens, and forms.
 4. `src/api/client.js` — exact browser-to-API requests and PDF/CSV transfer.
 5. `vercel.json` + `api/index.js` — production request routing and Express entry.
 6. `server/app.js` — security middleware, login/session, route implementation, authorization, errors.
@@ -383,6 +383,6 @@ For a guided tour, read the active code in this order:
 8. `server/db.js` — TLS/pool/transactions.
 9. `database/schema.sql` → `server/migrations.js` → `server/setup.js` — tables, upgrades, initial setup.
 10. `server/tests/` and `scripts/verify-demo.js` — expected rules and end-to-end integration evidence.
-11. `DEPLOYMENT.md` — deployment operations; `.gitignore` and this guide for repository/secrets orientation.
+11. `docs/deployment.md` — deployment operations; `.gitignore` and this guide for repository/secrets orientation.
 
 This guide documents the active code paths and intended behavior; the source files remain the final authority if code changes after the guide's review date.

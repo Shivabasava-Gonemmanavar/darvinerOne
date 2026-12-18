@@ -1,6 +1,6 @@
 param(
-  [string]$Source = (Join-Path $PSScriptRoot "..\PROJECT_GUIDE.md"),
-  [string]$Destination = (Join-Path $PSScriptRoot "..\PROJECT_GUIDE.docx")
+  [string]$Source = (Join-Path $PSScriptRoot "..\docs\project-guide.md"),
+  [string]$Destination = (Join-Path $PSScriptRoot "..\docs\project-guide.docx")
 )
 
 $ErrorActionPreference = "Stop"

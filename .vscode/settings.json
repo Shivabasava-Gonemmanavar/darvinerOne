@@ -1,0 +1,20 @@
+{
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": "never",
+  "explorer.fileNesting.patterns": {
+    "package.json": "package-lock.json",
+    "project-guide.md": "project-guide.docx"
+  },
+  "files.exclude": {
+    "**/.npm-cache": true,
+    "**/.vercel": true,
+    "**/dist": true,
+    "**/node_modules": true
+  },
+  "search.exclude": {
+    "**/.npm-cache": true,
+    "**/.vercel": true,
+    "**/dist": true,
+    "**/node_modules": true
+  }
+}

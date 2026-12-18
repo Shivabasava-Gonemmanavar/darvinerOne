@@ -4,7 +4,7 @@ An HR application with a React frontend, Express REST API, and one MySQL databas
 
 ## Vercel demo
 
-See [DEPLOYMENT.md](DEPLOYMENT.md) for the prepared cloud database, Vercel environment import, deployment instructions, and live multi-user demo. Run `npm.cmd run dev:demo` to open the cloud-backed local demo at http://127.0.0.1:5175. Updates synchronize across sessions approximately every 10 seconds while visible. The original local MySQL setup below remains available.
+See [docs/deployment.md](docs/deployment.md) for the prepared cloud database, Vercel environment import, deployment instructions, and live multi-user demo. Run `npm.cmd run dev:demo` to open the cloud-backed local demo at http://127.0.0.1:5175. Updates synchronize across sessions approximately every 10 seconds while visible. The original local MySQL setup below remains available.
 
 ## Requirements
 
@@ -72,25 +72,28 @@ Open **http://127.0.0.1:5173**. The API runs on **http://127.0.0.1:3001/api** an
 
 For a production build set `NODE_ENV=production`, `APP_ORIGIN` to the exact public HTTPS origin, and configure HTTPS at a reverse proxy. Production cookies require HTTPS. Use a dedicated MySQL runtime user limited to SELECT, INSERT, UPDATE, and DELETE on this database; run initial setup separately with a privileged account. Turn off `SEED_DEMO` after development setup. Database credentials remain server-side and `.env` is ignored by Git.
 
-## Structure
+## Project layout and code flow
 
 ```text
-src/main.jsx             React entry point
-src/react/App.jsx        React pages, forms, and shared UI components
-src/react/styles.css     React-specific styles
-src/api/client.js        Fetch client and API services
-styles.css               Preserved application styles
-server/app.js            Express API, authentication and permissions
-server/domain.js         Validation, leave calculations and access rules
-server/db.js             MySQL pool and transaction helper
-server/setup.js          Database creation and optional seed command
-server/migrations.js     Safe, repeatable database schema changes
-server/migrate.js        Run migrations without resetting accounts or sample data
-server/seedData.js        Development employee/holiday/attendance data
-server/tests/            Domain and HTTP security tests
-database/schema.sql      Initial MySQL schema
-compose.yaml             Optional local MySQL 8.4 service
+src/
+  main.jsx                React entry point and global styles
+  app/                    Screens, navigation, dialogs, and app styles
+  api/client.js           Browser-to-server API methods
+server/
+  index.js                Local Express listener
+  app.js                  API routes and middleware
+  domain.js               Validation, leave rules, and permissions
+  db.js                   MySQL/TiDB connection pool
+  setup.js, migrate.js    Database setup and migrations
+  tests/                  Server and domain tests
+api/index.js              Vercel serverless API entry point
+database/schema.sql       Initial database schema
+docs/                     Deployment and project guides
+scripts/                  Setup, demo, verification, and doc generation
+compose.yaml              Optional local MySQL service
 ```
+
+To make a change, start with the feature screen in `src/app/App.jsx`. Browser requests live in `src/api/client.js`; matching endpoints and SQL are in `server/app.js`; validation and business rules are in `server/domain.js`; tables are in `database/schema.sql` and `server/migrations.js`. See [docs/project-guide.md](docs/project-guide.md) for the full request flow and a detailed file map.
 
 ## API
 
