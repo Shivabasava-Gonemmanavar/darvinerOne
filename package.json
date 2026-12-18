@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "concurrently -k \"npm:dev:server\" \"npm:dev:client\"",
     "dev:client": "vite --host 127.0.0.1",
-    "dev:server": "node --watch --env-file=.env server/index.js",
+    "dev:server": "node --watch-path=server --env-file=.env server/index.js",
     "build": "vite build",
     "start": "node --env-file=.env server/index.js",
     "db:setup": "node --env-file=.env server/setup.js",

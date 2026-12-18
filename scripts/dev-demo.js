@@ -7,7 +7,7 @@ const env = {
   NODE_ENV: "development",
 };
 const children = [
-  spawn(process.execPath, ["--watch", "server/index.js"], {
+  spawn(process.execPath, ["--watch-path=server", "server/index.js"], {
     env,
     stdio: "inherit",
     windowsHide: true,
