@@ -263,6 +263,49 @@ export default function App() {
     };
   }, [user?.id, busy, loading, modal]);
   useEffect(() => {
+    if (!user) return;
+    let lastActivity = Date.now();
+    let loggingOut = false;
+    const signOutForInactivity = async () => {
+      if (loggingOut) return;
+      loggingOut = true;
+      try {
+        await services.logout();
+      } catch {
+        // Clear the client session even when the server cannot be reached.
+      } finally {
+        setUser(null);
+        setData(initialData);
+        setPage("dashboard");
+        setError("");
+      }
+    };
+    const markActivity = () => {
+      lastActivity = Date.now();
+    };
+    const checkInactivity = () => {
+      if (Date.now() - lastActivity >= 6 * 60 * 1000)
+        signOutForInactivity();
+    };
+    const activityEvents = [
+      "pointerdown",
+      "pointermove",
+      "keydown",
+      "scroll",
+      "touchstart",
+    ];
+    activityEvents.forEach((event) =>
+      window.addEventListener(event, markActivity, { passive: true }),
+    );
+    const timer = setInterval(checkInactivity, 1000);
+    return () => {
+      clearInterval(timer);
+      activityEvents.forEach((event) =>
+        window.removeEventListener(event, markActivity),
+      );
+    };
+  }, [user?.id]);
+  useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(""), 4000);
     return () => clearTimeout(timer);
@@ -292,11 +335,12 @@ export default function App() {
   async function logout() {
     try {
       await services.logout();
+    } catch (e) {
+      setError(e.message);
+    } finally {
       setUser(null);
       setData(initialData);
       setPage("dashboard");
-    } catch (e) {
-      setError(e.message);
     }
   }
   if (boot) return <div className="login-screen">Loading Darviner One…</div>;

@@ -125,7 +125,7 @@ const cookieOptions = {
   sameSite: "strict",
   secure: process.env.NODE_ENV === "production",
   path: "/",
-  maxAge: 8 * 60 * 60 * 1000,
+  maxAge: 6 * 60 * 1000,
 };
 export const app = express();
 app.disable("x-powered-by");
@@ -189,7 +189,7 @@ app.post(
     );
     const token = randomBytes(32).toString("hex");
     await pool.execute(
-      "INSERT INTO sessions(token_hash,employee_id,expires_at) VALUES (?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 8 HOUR))",
+      "INSERT INTO sessions(token_hash,employee_id,expires_at) VALUES (?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 6 MINUTE))",
       [hash(token), user.id],
     );
     delete user.password_hash;
@@ -216,6 +216,11 @@ app.use("/api", async (req, res, next) => {
   );
   requireThat(rows[0], 401, "Session expired. Please sign in");
   req.user = rows[0];
+  await pool.execute(
+    "UPDATE sessions SET expires_at=DATE_ADD(UTC_TIMESTAMP(),INTERVAL 6 MINUTE) WHERE token_hash=?",
+    [hash(token)],
+  );
+  res.cookie("session", token, cookieOptions);
   next();
 });
 const admin = (req, res, next) => {
