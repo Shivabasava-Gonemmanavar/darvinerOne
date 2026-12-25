@@ -41,8 +41,8 @@ There is no separate frontend API hostname in production. The React app calls re
 ### One request, end to end
 
 1. `src/main.jsx` mounts the React `App` component in `index.html`.
-2. A user action calls a method in `services` in `src/api/client.js`.
-3. `api()` sends JSON to the relative `/api/...` URL with `credentials: "same-origin"` and `X-Requested-With: DarvinerOne`.
+2. A feature page calls its domain method from `src/api/services/`.
+3. The domain method uses `api()` from `src/api/request.js` to send JSON to the relative `/api/...` URL with `credentials: "same-origin"` and `X-Requested-With: DarvinerOne`.
 4. In local development Vite proxies `/api` to Express. In production `vercel.json` rewrites `/api/*` to `api/index.js`.
 5. `api/index.js` exports `app` from `server/app.js`; it does not open its own network listener on Vercel.
 6. Express applies security headers and request-origin checks. Protected routes load the session and current employee from TiDB.
@@ -55,10 +55,26 @@ There is no separate frontend API hostname in production. The React app calls re
 |---|---|
 | `index.html` | Browser document and React root element. |
 | `src/main.jsx` | React entry point; mounts `App` and imports global and app styles. |
-| `src/app/App.jsx` | Login, application shell, navigation, all screens, tables, forms, dialogs, data refresh, and download actions. |
+| `src/app/App.jsx` | Session lifecycle, shared data refresh, page selection, and wiring between feature pages and actions. |
+| `src/app/navigation.js` | Menu labels and role-based menu visibility. |
+| `src/app/layout/AppShell.jsx` | Sidebar, top bar, loading state, and shared page frame. |
+| `src/app/shared/ui.jsx` | Reusable buttons, badges, cards, tables, fields, modal frame, profile card, and search/filter controls. `formData.js` contains the shared form reader. |
+| `src/app/features/attendance/AttendancePage.jsx` | Attendance table, date filter, and check-in/out actions. |
+| `src/app/features/dashboard/DashboardPage.jsx` | Dashboard summary, daily attendance actions, leave summary, and holidays. |
+| `src/app/features/leave/` | Leave requests, attachment downloads, approvals, and the leave request form. |
+| `src/app/features/holidays/` | Holiday calendar, admin add-holiday action, and holiday form. |
+| `src/app/features/team/` | Team table, employee actions, employee form, and password reset form. |
+| `src/app/features/payslips/` | Salary slip table, filtering, downloads, admin upload entry, and upload form. |
+| `src/app/features/reports/ReportsPage.jsx` | Month selection and attendance/leave report downloads. |
+| `src/app/features/tickets/` | Issue ticket list, manager/admin resolution actions, and ticket form. |
+| `src/app/features/profile/ProfilePage.jsx` | Signed-in employee profile page. |
+| `src/app/features/dialogs/ModalHost.jsx` | Shared modal routing and submission coordination; each feature folder owns its form fields. |
+| `src/app/Login.jsx` | Login form and login request state. |
 | `src/app/styles.css` | Additional responsive and interaction styles for the React app. |
 | `src/styles.css` | Main design system and layout styles: colors, sidebar, cards, tables, controls, dialogs, and breakpoints. |
-| `src/api/client.js` | Shared fetch wrapper, API service methods, PDF validation/chunk upload, PDF and CSV download helpers. |
+| `src/api/request.js` | Shared same-origin fetch wrapper and API error handling. |
+| `src/api/services/` | Domain API methods grouped into auth, attendance, employees, holidays, leave, payslips, PDF uploads, reports, and tickets. |
+| `src/api/client.js` | Compatibility exports plus PDF/CSV download helpers. |
 | `server/app.js` | Express application, middleware, authentication/session lifecycle, API routes, authorization, database queries, and error handling. |
 | `server/domain.js` | Zod request schemas, HTTP error helper, data visibility scopes, manager rules, leave date and balance calculations, India-local clock. |
 | `server/db.js` | MySQL/TiDB connection settings, pool creation, Vercel pool attachment, and transaction helper. |
@@ -85,13 +101,13 @@ There is no separate frontend API hostname in production. The React app calls re
 | `docs/deployment.md` | Hosting, cloud demo, operation, and deployment instructions. |
 | `docs/project-guide.md` | This detailed end-to-end reference. |
 
-Older `src/controllers`, `src/services`, `src/views`, and `src/state` files were part of the previous frontend structure and are deleted in the current React conversion. The active frontend is `src/app/App.jsx` with `src/api/client.js`. Historical guides are kept under `docs/archive/` and describe the earlier vanilla JavaScript backend; they are reference material only.
+Feature pages and their API methods now live in matching areas under `src/app/features/` and `src/api/services/`. Historical guides are kept under `docs/archive/` and describe the earlier vanilla JavaScript backend; they are reference material only.
 
 ## 4. UI screens and design
 
 ### Navigation and screens
 
-Navigation is controlled by React state in `App.jsx`; the project does not use a separate client-side router. The visible menu is assembled from the signed-in role.
+Navigation state and page composition are controlled by `App.jsx`; the project does not use a separate client-side router. `navigation.js` defines the menu labels and which entries each role can see. Feature page components live under `src/app/features/`.
 
 | Screen | What it shows/does | Who sees it |
 |---|---|---|
@@ -132,7 +148,7 @@ Navigation is controlled by React state in `App.jsx`; the project does not use a
 
 `server/app.js` creates Express, disables the `X-Powered-By` header, enables Helmet security headers, parses JSON up to 8 MB, and reads cookies. Mutating `/api` requests must have an approved `Origin` and the `X-Requested-With: DarvinerOne` header. `/api/health` performs `SELECT 1` and returns database status. Unknown API paths return 404. The final error handler maps validation, conflict, authorization, missing database, and database connection errors to JSON responses.
 
-Login is rate limited to 20 attempts per 15 minutes per limiter key. Passwords are bcrypt hashes (work factor 12). The random session token is sent only as an HTTP-only, same-site strict cookie; only its SHA-256 hash is stored in SQL. Production cookies are `Secure`, sessions expire after eight hours, and every protected request reloads the employee and role from SQL. Password resets delete all sessions for the target account.
+Login is rate limited to 20 attempts per 15 minutes per limiter key. Passwords are bcrypt hashes (work factor 12). The random session token is sent only as an HTTP-only, same-site strict cookie; only its SHA-256 hash is stored in SQL. Production cookies are `Secure`, sessions use a rolling six-minute expiry, and every protected request reloads the employee and role from SQL. The browser signs out after six minutes without user activity. Password resets delete all sessions for the target account.
 
 ### API catalog
 
@@ -176,7 +192,7 @@ The scope rule lives in `server/domain.js`: Admin maps to all rows, Manager maps
 
 ### Login and sessions
 
-The server normalizes email to lowercase, fetches the account, compares bcrypt hash, and rejects inactive accounts. It removes the prior cookie's session if present, deletes expired sessions, creates a cryptographically random 32-byte token, stores only the SHA-256 hash with an 8-hour expiration, and returns the raw token as an HTTP-only cookie. Each protected API call hashes the presented token and joins `sessions` to `employees` so changed roles/status apply immediately.
+The server normalizes email to lowercase, fetches the account, compares bcrypt hash, and rejects inactive accounts. It removes the prior cookie's session if present, deletes expired sessions, creates a cryptographically random 32-byte token, stores only the SHA-256 hash with a six-minute expiration, and returns the raw token as an HTTP-only cookie. Each protected API call hashes the presented token, joins `sessions` to `employees` so changed roles/status apply immediately, and moves the session expiry forward six minutes.
 
 ### Employee creation and manager assignment
 
@@ -360,7 +376,8 @@ The application source in this checkout has a substantial set of staged addition
 - **Access denied:** confirm DB username and password pair from TiDB, and that the DB user has access to `darviner_one`.
 - **Timeout or name resolution error:** check host/port and network connectivity; TiDB host is not local `localhost`.
 - **Login says invalid credentials:** account may be inactive or password may have been reset. An Admin can set a new password from Team; reset revokes the target's active sessions.
-- **401 after being idle:** sign in again; sessions last eight hours and status is checked on each request.
+- **Signed out after being idle:** sign in again; the browser signs out after six minutes without user activity.
+- **401 from an expired session:** sign in again; server sessions expire after six minutes and status is checked on each request.
 - **403 on a mutation:** browser Origin must match the configured exact origin and frontend must send `X-Requested-With: DarvinerOne`; API role restrictions also apply.
 - **Duplicate check-in, email, holiday, or payslip month:** database uniqueness constraints reject duplicates; inspect existing row before retrying.
 - **PDF upload stuck:** retry/finish upload; only five unlinked in-progress uploads per account are allowed at a time, and unlinked uploads older than two hours are cleaned on the next upload start.
@@ -373,16 +390,17 @@ The application source in this checkout has a substantial set of staged addition
 
 For a guided tour, read the active code in this order:
 
-1. `package.json` — scripts, runtime engine, and dependencies.
-2. `index.html` → `src/main.jsx` — browser entry.
-3. `src/app/App.jsx` — login, boot/session lookup, refresh, navigation, screens, and forms.
-4. `src/api/client.js` — exact browser-to-API requests and PDF/CSV transfer.
-5. `vercel.json` + `api/index.js` — production request routing and Express entry.
-6. `server/app.js` — security middleware, login/session, route implementation, authorization, errors.
-7. `server/domain.js` — request schemas, permission scope, manager checks, leave calculations.
-8. `server/db.js` — TLS/pool/transactions.
-9. `database/schema.sql` → `server/migrations.js` → `server/setup.js` — tables, upgrades, initial setup.
-10. `server/tests/` and `scripts/verify-demo.js` — expected rules and end-to-end integration evidence.
-11. `docs/deployment.md` — deployment operations; `.gitignore` and this guide for repository/secrets orientation.
-
+1. `package.json` - scripts, runtime engine, and dependencies.
+2. `index.html` -> `src/main.jsx` - browser entry.
+3. `src/app/App.jsx` - session lookup, refresh, shared state, and page composition.
+4. `src/app/navigation.js` and `src/app/layout/AppShell.jsx` - menu entries, role visibility, and sidebar shell.
+5. `src/app/features/` - read the feature folder matching the section you want to change.
+6. `src/api/services/` and `src/api/request.js` - domain API methods and shared browser-to-API transport.
+7. `vercel.json` + `api/index.js` - production request routing and Express entry.
+8. `server/app.js` - security middleware, login/session, route implementation, authorization, errors.
+9. `server/domain.js` - request schemas, permission scope, manager checks, leave calculations.
+10. `server/db.js` - TLS/pool/transactions.
+11. `database/schema.sql` -> `server/migrations.js` -> `server/setup.js` - tables, upgrades, initial setup.
+12. `server/tests/` and `scripts/verify-demo.js` - expected rules and end-to-end integration evidence.
+13. `docs/deployment.md` - deployment operations; `.gitignore` and this guide for repository/secrets orientation.
 This guide documents the active code paths and intended behavior; the source files remain the final authority if code changes after the guide's review date.

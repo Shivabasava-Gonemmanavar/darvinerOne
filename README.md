@@ -77,8 +77,14 @@ For a production build set `NODE_ENV=production`, `APP_ORIGIN` to the exact publ
 ```text
 src/
   main.jsx                React entry point and global styles
-  app/                    Screens, navigation, dialogs, and app styles
-  api/client.js           Browser-to-server API methods
+  app/
+    features/             One folder per menu area: attendance, leave, team, etc.
+    layout/               Sidebar and application shell
+    shared/               Reusable cards, tables, fields, and dialogs
+    navigation.js         Menu labels and role-based visibility
+  api/
+    services/             API methods grouped by business area
+    request.js            Shared same-origin API transport
 server/
   index.js                Local Express listener
   app.js                  API routes and middleware
@@ -93,11 +99,11 @@ scripts/                  Setup, demo, verification, and doc generation
 compose.yaml              Optional local MySQL service
 ```
 
-To make a change, start with the feature screen in `src/app/App.jsx`. Browser requests live in `src/api/client.js`; matching endpoints and SQL are in `server/app.js`; validation and business rules are in `server/domain.js`; tables are in `database/schema.sql` and `server/migrations.js`. See [docs/project-guide.md](docs/project-guide.md) for the full request flow and a detailed file map.
+To make a change, start in the matching folder under `src/app/features/`, such as `features/attendance/` or `features/leave/`. Put browser API methods in the matching module under `src/api/services/`. The shared request wrapper is `src/api/request.js`; matching server endpoints and SQL are in `server/app.js`, validation and business rules are in `server/domain.js`, and tables are in `database/schema.sql` and `server/migrations.js`. See [docs/project-guide.md](docs/project-guide.md) for the full request flow and a detailed file map.
 
 ## API
 
-All protected endpoints require an HTTP-only session cookie obtained at login. Mutations require `X-Requested-With: DarvinerOne`. The React client handles both. Login is rate-limited. Credentials are hashed with bcrypt; random session tokens are hashed in MySQL and expire after eight hours. Roles and account status are read from MySQL on every request.
+All protected endpoints require an HTTP-only session cookie obtained at login. Mutations require `X-Requested-With: DarvinerOne`. The React client handles both. Login is rate-limited. Credentials are hashed with bcrypt; random session tokens are hashed in MySQL and expire after six minutes without use. The browser also signs out after six minutes without user activity. Roles and account status are read from MySQL on every request.
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
